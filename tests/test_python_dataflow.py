@@ -1,4 +1,4 @@
-from ct_secure_gen.dataflow.python_local import analyze_python_local_flow, format_dataflow_for_llm
+from ct_secure_gen.dataflow import analyze_python_local_flow, format_dataflow_for_llm
 
 
 def test_constant_url_no_taint_on_requests_post() -> None:
@@ -22,7 +22,7 @@ def run_cmd(user_arg):
     subprocess.run(user_arg, shell=True)
 """
     sums = analyze_python_local_flow(src)
-    fn = sums[0]
+    fn = next(s for s in sums if s.name == "run_cmd")
     hit = fn.sink_hits[0]
     assert "param:user_arg" in hit.taint_labels
 

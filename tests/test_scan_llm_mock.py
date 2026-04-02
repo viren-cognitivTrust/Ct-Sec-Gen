@@ -29,4 +29,4 @@ def test_run_scan_populates_findings_with_mock_llm(monkeypatch, tmp_path: Path) 
     assert r.findings[0]["title"] == "Test issue"
     assert r.findings[0]["source_file"] == "x.py"
     assert r.findings[0]["llm_provider"] == "openai"
-    assert r.findings[0]["prompt_version"] == 4
+    assert r.findings[0]["prompt_version"] == 5

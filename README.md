@@ -2,7 +2,11 @@
 
 Open-source security engine: LLM-assisted attack-path findings over your source tree, with Tree-sitter outlines to ground line references (Python, JavaScript, TypeScript). The system prompt is **methodology-heavy** (broad sink/entry coverage, uncertainty via `confidence` / `exploitable` instead of skipping plausible issues). Each finding includes **`prompt_version`** when produced by the analyzer.
 
-For **Python** files, the tool also builds a **local intraprocedural taint hint** (stdlib `ast`): top-level constants, per-function parameter labels, and a small set of **sink** patterns (`requests`/`httpx` URL arg, `subprocess`, `eval`/`exec`, `open`, SQL `execute`, etc.). That text is injected into the LLM prompt as **grounding** (not a full cross-file DFG). JSON findings may include **`dataflow`: `"python_local_ast"`** for those files.
+For **Python** files, the tool builds **local intraprocedural taint hints** (`ast`). For **JavaScript / TypeScript / TSX**, it builds similar hints with **Tree-sitter**. JSON findings may include **`dataflow`**: `python_local_ast` or `js_ts_tree_sitter_local`.
+
+**Static graphs (every scan):** Before any LLM calls, the engine indexes **imports**, **symbols**, and **call edges** under the scan root (best effort) and writes JSON under **`<scan_root>/.ctsg/`** by default (`import_graph.json`, `call_graph.json`, `symbols.json`, `graph_snapshot.json`). Override with **`CTSG_GRAPH_DIR`**. Use **`CTSG_LOG_LEVEL=DEBUG`** for verbose graph/dataflow logs on stderr.
+
+After each LLM response, findings get **`attack_path_validation`** (file/line sanity checks). See **[docs/SCAN_PHASES.md](docs/SCAN_PHASES.md)** for a plain-language description of phases 0–4.
 
 **Status:** early development — behavior and schema will evolve.
 
@@ -50,7 +54,7 @@ ct-secure-gen scan .
 ct-secure-gen scan D:\path\to\project
 ```
 
-JSON on **stdout** (includes `findings` and `warnings`):
+JSON on **stdout** (includes `findings`, `warnings`, and **`graph_artifacts`** paths):
 
 ```bash
 ct-secure-gen scan . --json

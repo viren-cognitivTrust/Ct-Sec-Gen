@@ -29,6 +29,9 @@ wheels/
 venv/
 ENV/
 
+# Generated graph snapshots from local scans (see CTSG_GRAPH_DIR)
+.ctsg/
+
 # Testing / coverage
 .pytest_cache/
 .coverage

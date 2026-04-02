@@ -15,6 +15,13 @@ def load_env_files(scan_root: Path | None = None) -> None:
             load_dotenv(local, override=False)
 
 
+def env_str(name: str, default: str) -> str:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip()
+
+
 def env_int(name: str, default: int) -> int:
     raw = os.environ.get(name)
     if raw is None or not raw.strip():

@@ -1,24 +1,8 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
-from typing import Any
 
-
-@dataclass
-class SinkHit:
-    line: int
-    sink_kind: str
-    detail: str
-    taint_labels: frozenset[str] = field(default_factory=frozenset)
-
-
-@dataclass
-class FunctionFlowSummary:
-    name: str
-    lineno: int
-    params: list[str]
-    sink_hits: list[SinkHit] = field(default_factory=list)
+from ct_secure_gen.dataflow.models import FunctionFlowSummary, SinkHit
 
 
 def _merge_sets(a: set[str], b: set[str]) -> set[str]:
@@ -100,6 +84,8 @@ def _call_sink_kind(call: ast.Call) -> tuple[str, str] | None:
             return "file_open", "open(...)"
         if n == "compile":
             return "dynamic_code", "compile(...)"
+        if n == "__import__":
+            return "dynamic_code", "__import__(...)"
     if isinstance(f, ast.Attribute):
         attr = f.attr
         if attr in ("execute", "executemany"):
@@ -114,6 +100,8 @@ def _call_sink_kind(call: ast.Call) -> tuple[str, str] | None:
                 return "http_client", f"{f.value.id}.{attr}(...)"
         if attr == "loads" and isinstance(f.value, ast.Name) and f.value.id in ("pickle", "yaml", "cjson"):
             return "deserialization", f"{f.value.id}.loads(...)"
+        if attr == "import_module" and isinstance(f.value, ast.Name) and f.value.id == "importlib":
+            return "dynamic_code", "importlib.import_module(...)"
     return None
 
 
@@ -237,11 +225,20 @@ def _collect_module_level_env(body: list[ast.stmt]) -> dict[str, set[str]]:
     return env
 
 
+def _function_param_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
+    params = [a.arg for a in node.args.args]
+    if node.args.vararg:
+        params.append(f"*{node.args.vararg.arg}")
+    if node.args.kwarg:
+        params.append(f"**{node.args.kwarg.arg}")
+    return params
+
+
 def _summarize_function(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
     mod_env: dict[str, set[str]],
 ) -> FunctionFlowSummary:
-    params = [a.arg for a in node.args.args]
+    params = _function_param_names(node)
     env: dict[str, set[str]] = {k: set(v) for k, v in mod_env.items()}
     for p in params:
         env[p] = {f"param:{p}"}
@@ -269,37 +266,13 @@ def analyze_python_local_flow(source: str) -> list[FunctionFlowSummary]:
 
     mod_env = _collect_module_level_env(tree.body)
 
-    out: list[FunctionFlowSummary] = []
-    for n in tree.body:
+    funcs: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
+    for n in ast.walk(tree):
         if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef):
-            out.append(_summarize_function(n, mod_env))
-        elif isinstance(n, ast.ClassDef):
-            for item in n.body:
-                if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                    out.append(_summarize_function(item, mod_env))
+            funcs.append(n)
+    funcs.sort(key=lambda fn: (fn.lineno, fn.name))
+
+    out: list[FunctionFlowSummary] = []
+    for n in funcs:
+        out.append(_summarize_function(n, mod_env))
     return out
-
-
-def format_dataflow_for_llm(summaries: list[FunctionFlowSummary]) -> str:
-    if not summaries:
-        return ""
-
-    lines: list[str] = [
-        "Automated local dataflow / taint hints (Python `ast`, intraprocedural only):",
-        "- Labels like `param:x` mean taint traced from parameter `x`.",
-        "- `http:request` is a heuristic when `request`/`req` appears in the expression.",
-        "- Empty taint on a sink line often means arguments look constant or unanalyzed (not proof of safety).",
-        "- This is NOT a full interprocedural DFG; use it to ground claims, not as sole proof.",
-        "",
-    ]
-    for fn in summaries:
-        lines.append(f"Function `{fn.name}` (starts line {fn.lineno}), params: {', '.join(fn.params) or '(none)'}")
-        if not fn.sink_hits:
-            lines.append("  (no tracked sinks matched in this function body)")
-            lines.append("")
-            continue
-        for hit in sorted(fn.sink_hits, key=lambda h: (h.line, h.sink_kind)):
-            labels = ", ".join(sorted(hit.taint_labels)) if hit.taint_labels else "(none / constant-like)"
-            lines.append(f"  Line {hit.line}: [{hit.sink_kind}] {hit.detail} — arg taint sources: {labels}")
-        lines.append("")
-    return "\n".join(lines).rstrip()
