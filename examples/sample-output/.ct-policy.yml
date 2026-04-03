@@ -1,0 +1,121 @@
+version: '1.0'
+project:
+  name: my-fintech-app
+  description: Fintech payment API where admin routes must require authentication, SQL
+    must be parameterized, sensitive data must not be logged, and role-based access
+    control is required
+application_type: fintech
+generated_at: '2026-04-03T10:00:00+00:00'
+source_mode: description
+generator_version: 0.1.0
+rules:
+  - id: CT-DATA-001
+    title: No hardcoded secrets
+    description: Never hardcode API keys, passwords, tokens, or other secrets in source
+      code
+    category: data_protection
+    severity: critical
+    enforcement: required
+    guidance: Never embed secrets, API keys, passwords, or tokens directly in code.
+      Always use environment variables or a secrets manager.
+  - id: CT-INPUT-001
+    title: Validate all external input
+    description: All user input, query parameters, headers, and request bodies must be
+      validated before use
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: Always validate and sanitize all external input before processing.
+      Use allow-lists over deny-lists where possible.
+  - id: CT-INPUT-002
+    title: Use parameterized queries
+    description: All database queries must use parameterized statements to prevent SQL
+      injection
+    category: input_validation
+    severity: critical
+    enforcement: required
+    guidance: Never construct SQL or database queries using string concatenation or
+      f-strings. Always use parameterized queries or an ORM.
+  - id: CT-ERR-001
+    title: Proper error handling
+    description: Handle errors gracefully without exposing internal details to users
+    category: error_handling
+    severity: medium
+    enforcement: required
+    guidance: Catch exceptions and return safe, generic error messages to users.
+      Never expose stack traces, internal paths, or debug info in production responses.
+  - id: CT-ENC-001
+    title: Use HTTPS for external communication
+    description: All external API calls and service-to-service communication must use
+      TLS
+    category: encryption
+    severity: high
+    enforcement: required
+    guidance: Always use HTTPS URLs for external API calls. Never disable TLS certificate
+      verification in production code.
+  - id: CT-AUTH-001
+    title: Authenticate all API routes
+    description: Every API endpoint must require valid authentication before processing
+      requests
+    category: authentication
+    severity: critical
+    enforcement: required
+    guidance: Add authentication middleware to every route handler. No endpoint should
+      be accessible without a valid token or session.
+  - id: CT-AUTHZ-001
+    title: Enforce role-based access control
+    description: Access to resources must be gated by user roles and permissions
+    category: authorization
+    severity: critical
+    enforcement: required
+    guidance: Implement role-based access control (RBAC) for all protected operations.
+      Check user permissions before processing any privileged action.
+  - id: CT-LOG-001
+    title: Never log sensitive financial data
+    description: Payment card numbers, CVVs, bank account details, and PII must never
+      appear in logs
+    category: logging
+    severity: critical
+    enforcement: required
+    guidance: Never log credit card numbers, CVVs, bank account numbers, SSNs, or
+      any PII. Mask or redact sensitive fields before logging.
+  - id: CT-ENC-002
+    title: Encrypt sensitive data at rest
+    description: Financial data, credentials, and PII must be encrypted when stored
+    category: encryption
+    severity: critical
+    enforcement: required
+    guidance: Encrypt all sensitive data before storing it in databases or files.
+      Use AES-256 or equivalent. Never store plaintext passwords.
+  - id: CT-API-001
+    title: Rate limiting on financial endpoints
+    description: Payment and transaction endpoints must implement rate limiting
+    category: api_security
+    severity: high
+    enforcement: required
+    guidance: Apply rate limiting to all payment, transfer, and transaction endpoints
+      to prevent abuse and brute-force attacks.
+  - id: CT-LOG-002
+    title: Audit trail for transactions
+    description: All financial transactions must produce immutable audit log entries
+    category: logging
+    severity: high
+    enforcement: required
+    guidance: Log every financial transaction with timestamp, user ID, action, and
+      outcome. Audit logs must be append-only and tamper-resistant.
+  - id: CT-SESS-001
+    title: Secure session management
+    description: Sessions must have appropriate timeouts and be invalidated on logout
+    category: session_management
+    severity: high
+    enforcement: required
+    guidance: Set session timeouts appropriate for financial applications (15-30 min
+      idle). Invalidate sessions server-side on logout. Use secure, HttpOnly cookies.
+  - id: CT-INPUT-003
+    title: Input amount validation
+    description: All monetary amounts must be validated for range, precision, and format
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: Validate all monetary inputs for correct format, reasonable range, and
+      proper decimal precision. Use decimal types, never floating point for money.

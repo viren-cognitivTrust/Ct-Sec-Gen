@@ -1,0 +1,102 @@
+application_type: fintech
+rules:
+  - title: Authenticate all API routes
+    description: Every API endpoint must require valid authentication before processing requests
+    category: authentication
+    severity: critical
+    enforcement: required
+    guidance: >
+      Add authentication middleware to every route handler. No endpoint
+      should be accessible without a valid token or session.
+
+  - title: Enforce role-based access control
+    description: Access to resources must be gated by user roles and permissions
+    category: authorization
+    severity: critical
+    enforcement: required
+    guidance: >
+      Implement role-based access control (RBAC) for all protected operations.
+      Check user permissions before processing any privileged action.
+
+  - title: Never log sensitive financial data
+    description: Payment card numbers, CVVs, bank account details, and PII must never appear in logs
+    category: logging
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never log credit card numbers, CVVs, bank account numbers, SSNs,
+      or any PII. Mask or redact sensitive fields before logging.
+
+  - title: Encrypt sensitive data at rest
+    description: Financial data, credentials, and PII must be encrypted when stored
+    category: encryption
+    severity: critical
+    enforcement: required
+    guidance: >
+      Encrypt all sensitive data before storing it in databases or files.
+      Use AES-256 or equivalent. Never store plaintext passwords.
+
+  - title: Parameterized database queries only
+    description: All database queries must use parameterized statements for PCI-DSS compliance
+    category: input_validation
+    severity: critical
+    enforcement: required
+    guidance: >
+      Use parameterized queries or ORM methods exclusively. String
+      interpolation in SQL is a PCI-DSS violation.
+
+  - title: Rate limiting on financial endpoints
+    description: Payment and transaction endpoints must implement rate limiting
+    category: api_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Apply rate limiting to all payment, transfer, and transaction endpoints
+      to prevent abuse and brute-force attacks.
+
+  - title: Audit trail for transactions
+    description: All financial transactions must produce immutable audit log entries
+    category: logging
+    severity: high
+    enforcement: required
+    guidance: >
+      Log every financial transaction with timestamp, user ID, action, and
+      outcome. Audit logs must be append-only and tamper-resistant.
+
+  - title: Secure session management
+    description: Sessions must have appropriate timeouts and be invalidated on logout
+    category: session_management
+    severity: high
+    enforcement: required
+    guidance: >
+      Set session timeouts appropriate for financial applications (15-30 min idle).
+      Invalidate sessions server-side on logout. Use secure, HttpOnly cookies.
+
+  - title: Input amount validation
+    description: All monetary amounts must be validated for range, precision, and format
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: >
+      Validate all monetary inputs for correct format, reasonable range, and
+      proper decimal precision. Use decimal types, never floating point for money.
+
+  - title: Prevent DOM XSS in transaction displays
+    description: Transaction details, account balances, and financial data must be safely rendered
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER use innerHTML to render transaction data, account details, or
+      financial summaries. Use textContent or framework auto-escaping.
+      Sanitize any user-supplied transaction notes or descriptions with DOMPurify.
+
+  - title: Secure payment widget integration
+    description: Embedded payment iframes and widgets must validate postMessage origins
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      ALWAYS validate event.origin in postMessage handlers for payment widgets.
+      NEVER use '*' as targetOrigin when communicating with payment iframes.
+      Validate all data received from payment provider frames before processing.

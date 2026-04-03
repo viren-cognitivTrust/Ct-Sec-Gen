@@ -1,0 +1,93 @@
+application_type: ecommerce
+rules:
+  - title: Secure payment processing
+    description: Payment data must be handled according to PCI-DSS requirements
+    category: data_protection
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never store full credit card numbers. Use a payment gateway for
+      card processing. Tokenize payment data wherever possible.
+
+  - title: Authenticate user accounts
+    description: All account operations require valid authentication
+    category: authentication
+    severity: critical
+    enforcement: required
+    guidance: >
+      Require authentication for account management, order history, and
+      checkout. Implement secure password policies.
+
+  - title: CSRF protection on state-changing operations
+    description: All forms and state-changing API calls must include CSRF protection
+    category: api_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Include CSRF tokens in all forms and state-changing requests.
+      Validate tokens server-side before processing.
+
+  - title: Secure session handling
+    description: Shopping sessions must be protected against hijacking and fixation
+    category: session_management
+    severity: high
+    enforcement: required
+    guidance: >
+      Regenerate session IDs after login. Use secure, HttpOnly, SameSite cookies.
+      Implement session timeouts for idle users.
+
+  - title: Rate limiting on checkout and login
+    description: Rate limit authentication and payment endpoints to prevent abuse
+    category: api_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Apply rate limiting to login, registration, checkout, and coupon
+      validation endpoints. Implement progressive delays on failures.
+
+  - title: Input validation on product and search queries
+    description: All search, filter, and product queries must be sanitized
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: >
+      Sanitize all search queries and product filters. Prevent XSS in
+      search results and product descriptions.
+
+  - title: Protect customer PII
+    description: Customer personal data must be encrypted and access-controlled
+    category: data_protection
+    severity: high
+    enforcement: required
+    guidance: >
+      Encrypt customer PII (email, address, phone) at rest. Limit access
+      to PII to authorized staff only. Never expose PII in URLs.
+
+  - title: Order integrity validation
+    description: Validate order totals, quantities, and prices server-side
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: >
+      Always calculate order totals server-side. Never trust client-side
+      price or quantity values. Validate against current catalog prices.
+
+  - title: Prevent DOM XSS in product and search displays
+    description: All product descriptions, reviews, and search results must be safely rendered
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER render product descriptions, user reviews, or search results using
+      innerHTML or v-html. Use textContent or framework auto-escaping. Seller-
+      supplied HTML in product descriptions must be sanitized with DOMPurify.
+
+  - title: Protect checkout UI from clickjacking
+    description: Payment and checkout pages must prevent iframe embedding
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Set X-Frame-Options DENY on all checkout and payment pages. Add CSP
+      frame-ancestors 'none' for payment flows. Prevent one-click purchase
+      buttons from being targeted by clickjacking attacks.

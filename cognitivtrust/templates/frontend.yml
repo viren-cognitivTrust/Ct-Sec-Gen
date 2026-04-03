@@ -1,0 +1,122 @@
+application_type: frontend
+rules:
+  - title: Prevent DOM XSS via innerHTML and dangerous sinks
+    description: Never use innerHTML, outerHTML, document.write, eval(), or insertAdjacentHTML with user-controlled data
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER assign user input to innerHTML, outerHTML, or pass it to document.write(),
+      eval(), setTimeout(string), setInterval(string), or insertAdjacentHTML().
+      USE textContent or innerText for text insertion. Use framework-safe rendering
+      (React JSX, Angular templates, Vue v-text). If HTML rendering is required,
+      sanitize with DOMPurify and enforce Trusted Types via CSP.
+
+  - title: Enforce Content Security Policy
+    description: Serve CSP headers that block inline scripts, unsafe-eval, and restrict script sources
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      Configure CSP with at minimum: default-src 'self'; script-src 'self';
+      object-src 'none'; base-uri 'self'. NEVER use 'unsafe-eval' or
+      'unsafe-inline' for script-src. Use nonce-based CSP for inline scripts.
+
+  - title: Ban dangerouslySetInnerHTML without sanitization
+    description: React's dangerouslySetInnerHTML must never be used with unsanitized user input
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER use dangerouslySetInnerHTML with user-controlled data. React JSX
+      auto-escapes by default — rely on this. If HTML rendering is unavoidable,
+      pre-sanitize with DOMPurify. Add ESLint rule react/no-danger.
+
+  - title: Prevent Angular sanitizer bypass
+    description: Never use bypassSecurityTrustHtml/Script/Url without prior DOMPurify sanitization
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER call DomSanitizer.bypassSecurityTrust* with unsanitized user input.
+      Angular auto-sanitizes template bindings — rely on this behavior.
+      If bypass is absolutely necessary, pre-sanitize with DOMPurify first.
+
+  - title: Prevent Vue v-html XSS
+    description: Never use v-html directive with user-supplied content without sanitization
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER bind user input to v-html. Use v-text or {{ }} interpolation which
+      auto-escapes. If HTML rendering is required, sanitize with DOMPurify first.
+
+  - title: Secure client-side storage
+    description: Never store tokens, session data, PII, or secrets in localStorage or sessionStorage
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      NEVER store JWTs, session tokens, API keys, or PII in localStorage,
+      sessionStorage, or IndexedDB. Use HttpOnly, Secure, SameSite cookies
+      for session management. Clear all client-side storage on logout.
+
+  - title: Validate postMessage origins
+    description: All postMessage handlers must validate event.origin before processing
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      ALWAYS check event.origin against an explicit allowlist before processing
+      postMessage data. NEVER use '*' as targetOrigin. Treat event.data as
+      untrusted input — validate and sanitize before use.
+
+  - title: Prevent open redirects
+    description: Validate all redirect targets against an allowlist
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      NEVER redirect to user-controlled URLs without validation. Check redirect
+      targets against a strict allowlist. Use relative paths for internal
+      redirects. Reject javascript:, data:, and vbscript: URL schemes.
+
+  - title: Prevent prototype pollution
+    description: Block __proto__, constructor, and prototype property access from untrusted input
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      NEVER use recursive merge/extend on user-controlled objects. Filter
+      __proto__, constructor, and prototype keys from user JSON input.
+      Use Object.create(null) for dictionaries from user input.
+
+  - title: Prevent clickjacking
+    description: Set X-Frame-Options or CSP frame-ancestors on all responses
+    category: frontend_security
+    severity: medium
+    enforcement: required
+    guidance: >
+      Set X-Frame-Options DENY or SAMEORIGIN on all responses. Prefer
+      CSP frame-ancestors 'self'. For embeddable pages, use explicit
+      allowlist of permitted parent domains.
+
+  - title: Adopt Trusted Types for DOM XSS defense
+    description: Enable Trusted Types API for type-safe DOM operations
+    category: frontend_security
+    severity: medium
+    enforcement: recommended
+    guidance: >
+      Add CSP trusted-types directive to enforce Trusted Types. Create a
+      default policy using DOMPurify for sanitization. This provides
+      defense-in-depth against DOM XSS at the platform level.
+
+  - title: Sanitize URL scheme in href and src attributes
+    description: Validate URL schemes in dynamically set href and src to prevent javascript XSS
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      NEVER set href or src attributes with user input without validating the
+      URL scheme. Block javascript:, data:, and vbscript: protocols. Use URL
+      parsing to ensure only http: or https: protocols are allowed.

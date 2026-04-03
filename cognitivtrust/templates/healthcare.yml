@@ -1,0 +1,94 @@
+application_type: healthcare
+rules:
+  - title: Protect PHI in transit and at rest
+    description: Protected Health Information must be encrypted during transmission and storage
+    category: encryption
+    severity: critical
+    enforcement: required
+    guidance: >
+      Encrypt all PHI using TLS in transit and AES-256 at rest.
+      Never transmit or store PHI in plaintext.
+
+  - title: HIPAA-compliant access control
+    description: Access to patient data must follow HIPAA minimum necessary standard
+    category: authorization
+    severity: critical
+    enforcement: required
+    guidance: >
+      Implement role-based access so users only see the minimum PHI necessary
+      for their role. Log every access to patient records.
+
+  - title: Authenticate all clinical endpoints
+    description: All endpoints accessing patient data must require strong authentication
+    category: authentication
+    severity: critical
+    enforcement: required
+    guidance: >
+      Require authentication on all routes that access patient data.
+      Support multi-factor authentication for clinical staff.
+
+  - title: Comprehensive audit logging
+    description: All access to PHI must be logged with who, what, when, and why
+    category: logging
+    severity: critical
+    enforcement: required
+    guidance: >
+      Log every read, write, and delete of PHI with user identity, timestamp,
+      record accessed, and action taken. Retain logs per HIPAA requirements.
+
+  - title: Never log PHI
+    description: Patient health information must never appear in application logs
+    category: logging
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never include patient names, diagnoses, medications, SSNs, or any PHI
+      in application logs. Use opaque patient IDs for log correlation.
+
+  - title: Consent verification
+    description: Verify patient consent before sharing or processing their health data
+    category: authorization
+    severity: high
+    enforcement: required
+    guidance: >
+      Check for valid patient consent before any data sharing or processing
+      operation. Implement consent withdrawal mechanisms.
+
+  - title: Data retention policies
+    description: Implement and enforce data retention and disposal schedules
+    category: data_protection
+    severity: high
+    enforcement: required
+    guidance: >
+      Implement automated data retention policies. Securely delete PHI
+      when retention periods expire. Document disposal procedures.
+
+  - title: Secure API integrations
+    description: All integrations with external health systems must use secure protocols
+    category: api_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Use HL7 FHIR or equivalent standards for health data exchange.
+      Authenticate all external API calls. Validate incoming data.
+
+  - title: Prevent DOM XSS in clinical data displays
+    description: Patient records, clinical notes, and lab results must be safely rendered
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER use innerHTML to render patient data, clinical notes, or lab results.
+      Use textContent or framework auto-escaping. Rich-text clinical notes must
+      be sanitized with DOMPurify before rendering. PHI must never appear in
+      DOM attributes, URLs, or client-side error messages.
+
+  - title: Prevent clickjacking on clinical consent forms
+    description: Patient consent and prescription approval screens must prevent iframe embedding
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Set X-Frame-Options DENY on consent forms, prescription approvals, and
+      patient record pages. Use CSP frame-ancestors 'none' for clinical workflows
+      to prevent UI redress attacks on critical medical decisions.

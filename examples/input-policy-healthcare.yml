@@ -1,0 +1,36 @@
+rules:
+  - title: Protect PHI in transit and at rest
+    description: All Protected Health Information must be encrypted during transmission and storage
+    category: encryption
+    severity: critical
+    enforcement: required
+
+  - title: HIPAA-compliant access control
+    description: Access to patient data must follow the HIPAA minimum necessary standard
+    category: authorization
+    severity: critical
+    enforcement: required
+
+  - title: Authenticate all clinical endpoints
+    description: All endpoints accessing patient records must require strong authentication
+    category: authentication
+    severity: critical
+    enforcement: required
+
+  - title: Audit all PHI access
+    description: Log every read, write, and delete of PHI with user identity and timestamp
+    category: logging
+    severity: critical
+    enforcement: required
+
+  - title: Never log PHI
+    description: Patient names, diagnoses, medications, and SSNs must not appear in logs
+    category: logging
+    severity: critical
+    enforcement: required
+
+  - title: Verify patient consent
+    description: Check for valid patient consent before sharing or processing health data
+    category: authorization
+    severity: high
+    enforcement: required

@@ -1,0 +1,94 @@
+application_type: internal_admin
+rules:
+  - title: Strong authentication for admin access
+    description: Admin interfaces must require strong authentication mechanisms
+    category: authentication
+    severity: critical
+    enforcement: required
+    guidance: >
+      Require multi-factor authentication or strong credentials for all
+      admin access. Never allow shared admin accounts.
+
+  - title: Granular role-based access control
+    description: Admin actions must be gated by specific roles and permissions
+    category: authorization
+    severity: critical
+    enforcement: required
+    guidance: >
+      Implement fine-grained RBAC. Different admin roles should have
+      different permission levels. Follow least-privilege principle.
+
+  - title: Complete audit trail
+    description: Every admin action must be logged with full context
+    category: logging
+    severity: critical
+    enforcement: required
+    guidance: >
+      Log every admin action with who, what, when, and from where.
+      Include before/after values for data modifications.
+
+  - title: Session timeout for admin sessions
+    description: Admin sessions must have short idle timeouts
+    category: session_management
+    severity: high
+    enforcement: required
+    guidance: >
+      Set admin session idle timeout to 15 minutes or less. Require
+      re-authentication for sensitive operations.
+
+  - title: IP-based access restrictions
+    description: Admin interfaces should be restricted to known IP ranges where possible
+    category: api_security
+    severity: high
+    enforcement: recommended
+    guidance: >
+      Restrict admin panel access to known IP ranges or VPN. Implement
+      IP allowlisting for production admin interfaces.
+
+  - title: Prevent mass data operations without confirmation
+    description: Bulk operations must require explicit confirmation and authorization
+    category: authorization
+    severity: high
+    enforcement: required
+    guidance: >
+      Require explicit confirmation for bulk delete, update, or export
+      operations. Log bulk operations separately with full detail.
+
+  - title: Secure configuration management
+    description: Application configuration changes must be audited and reversible
+    category: configuration
+    severity: high
+    enforcement: required
+    guidance: >
+      Track all configuration changes with version history. Require
+      approval for production config changes. Support rollback.
+
+  - title: Protect against privilege escalation
+    description: Prevent users from modifying their own roles or permissions
+    category: authorization
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never allow users to change their own role or permissions. Validate
+      authorization server-side for every request. Check for horizontal
+      and vertical privilege escalation.
+
+  - title: Prevent DOM XSS in admin dashboards
+    description: Admin panels displaying user-generated content must safely render all data
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER use innerHTML to render user-submitted data in admin dashboards,
+      data tables, or report views. Use textContent or framework auto-escaping.
+      Data imported from external systems must be sanitized with DOMPurify.
+
+  - title: Prevent clickjacking on destructive admin actions
+    description: Delete, suspend, role change, and config modification pages must prevent iframe embedding
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Set X-Frame-Options DENY on all admin action pages. Use CSP frame-ancestors
+      'self' at minimum. Add confirmation dialogs with anti-CSRF tokens for
+      destructive operations (delete, suspend, bulk update, role change).

@@ -1,0 +1,42 @@
+rules:
+  - title: Require authentication on all API routes
+    description: Every API endpoint must validate the caller's identity before processing
+    category: authentication
+    severity: critical
+    enforcement: required
+
+  - title: Enforce role-based access control
+    description: Access to resources and actions must be gated by user roles
+    category: authorization
+    severity: critical
+    enforcement: required
+
+  - title: Use parameterized database queries
+    description: All SQL queries must use parameterized statements to prevent injection
+    category: input_validation
+    severity: critical
+    enforcement: required
+
+  - title: Never log sensitive financial data
+    description: Credit card numbers, CVVs, bank accounts, SSNs, and PII must never appear in logs
+    category: logging
+    severity: critical
+    enforcement: required
+
+  - title: Encrypt data at rest and in transit
+    description: All sensitive data must be encrypted using AES-256 at rest and TLS in transit
+    category: encryption
+    severity: critical
+    enforcement: required
+
+  - title: Rate limit payment endpoints
+    description: Apply rate limiting to all payment and transaction endpoints
+    category: api_security
+    severity: high
+    enforcement: required
+
+  - title: Maintain audit trail for transactions
+    description: Log every financial transaction with user, timestamp, action, and outcome
+    category: logging
+    severity: high
+    enforcement: required

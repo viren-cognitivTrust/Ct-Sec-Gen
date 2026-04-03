@@ -1,0 +1,83 @@
+rules:
+  - title: No hardcoded secrets
+    description: Never hardcode API keys, passwords, tokens, or other secrets in source code
+    category: data_protection
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never embed secrets, API keys, passwords, or tokens directly in code.
+      Always use environment variables or a secrets manager.
+
+  - title: Validate all external input
+    description: All user input, query parameters, headers, and request bodies must be validated before use
+    category: input_validation
+    severity: high
+    enforcement: required
+    guidance: >
+      Always validate and sanitize all external input before processing.
+      Use allow-lists over deny-lists where possible.
+
+  - title: Use parameterized queries
+    description: All database queries must use parameterized statements to prevent SQL injection
+    category: input_validation
+    severity: critical
+    enforcement: required
+    guidance: >
+      Never construct SQL or database queries using string concatenation or f-strings.
+      Always use parameterized queries or an ORM.
+
+  - title: Proper error handling
+    description: Handle errors gracefully without exposing internal details to users
+    category: error_handling
+    severity: medium
+    enforcement: required
+    guidance: >
+      Catch exceptions and return safe, generic error messages to users.
+      Never expose stack traces, internal paths, or debug info in production responses.
+
+  - title: Use HTTPS for external communication
+    description: All external API calls and service-to-service communication must use TLS
+    category: encryption
+    severity: high
+    enforcement: required
+    guidance: >
+      Always use HTTPS URLs for external API calls. Never disable TLS
+      certificate verification in production code.
+
+  - title: Principle of least privilege
+    description: Code should request and use only the minimum permissions needed
+    category: authorization
+    severity: medium
+    enforcement: recommended
+    guidance: >
+      Design code to operate with minimal permissions. Avoid running
+      processes as root or requesting broad IAM roles.
+
+  - title: Dependency security awareness
+    description: Be aware of known vulnerabilities in dependencies and avoid deprecated packages
+    category: configuration
+    severity: medium
+    enforcement: recommended
+    guidance: >
+      Prefer well-maintained, actively supported libraries. Avoid
+      deprecated packages or those with known CVEs.
+
+  - title: Prevent DOM XSS in all frontend code
+    description: Never use innerHTML, document.write, eval, or other dangerous sinks with user data
+    category: frontend_security
+    severity: critical
+    enforcement: required
+    guidance: >
+      NEVER use innerHTML, outerHTML, document.write(), eval(), or
+      insertAdjacentHTML() with user-controlled data. Use textContent
+      for text insertion and framework-safe rendering APIs.
+
+  - title: Enforce Content Security Policy
+    description: All pages must serve CSP headers blocking inline scripts and unsafe-eval
+    category: frontend_security
+    severity: high
+    enforcement: required
+    guidance: >
+      Configure CSP with script-src 'self' at minimum. Never use
+      'unsafe-eval' or 'unsafe-inline'. Use nonce-based CSP for
+      inline scripts when necessary.

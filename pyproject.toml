@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cognitivtrust"
+version = "0.1.0"
+description = "Turn application needs or existing security policies into repo-level rules that guide AI-generated code and support later security validation."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "CognitivTrust, Inc." }]
+keywords = ["security", "policy", "ai-code", "llm", "sast", "agents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Quality Assurance",
+]
+
+dependencies = [
+  "typer[all]>=0.9",
+  "pydantic>=2.0",
+  "pyyaml>=6.0",
+  "groq>=0.11",
+  "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+cognitivtrust = "cognitivtrust.cli:app_entry"
+
+[project.urls]
+Homepage = "https://github.com/cognitivtrust/cognitivtrust"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
