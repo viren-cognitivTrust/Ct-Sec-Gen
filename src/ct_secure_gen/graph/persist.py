@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ct_secure_gen.graph.config_graph import ConfigGraphIndex
 from ct_secure_gen.graph.repo_index import RepoIndex
 from ct_secure_gen.logging_config import get_logger
 
@@ -65,3 +66,17 @@ def persist_graph_artifacts(root: Path, index: RepoIndex, out_dir: Path) -> dict
     _log.info("wrote full snapshot: %s", path_snapshot)
 
     return written
+
+
+def persist_config_graph(out_dir: Path, index: ConfigGraphIndex) -> dict[str, str]:
+    """Write ``config_graph.json`` (Docker/Compose/CI/K8s/nginx edges)."""
+    out_dir = out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path_cfg = out_dir / "config_graph.json"
+    path_cfg.write_text(
+        json.dumps(index.to_serializable(), indent=2),
+        encoding="utf-8",
+        newline="\n",
+    )
+    _log.info("wrote config graph: %s edges=%s", path_cfg, len(index.edges))
+    return {"config_graph": str(path_cfg)}

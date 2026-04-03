@@ -14,6 +14,7 @@ from ct_secure_gen.graph.context import (
     build_interprocedural_hint_block,
     build_neighbor_source_block,
 )
+from ct_secure_gen.graph.config_graph import ConfigGraphIndex
 from ct_secure_gen.graph.repo_index import RepoIndex
 from ct_secure_gen.llm.agent_runner import run_security_agent
 from ct_secure_gen.llm.finding_sanitize import sanitize_findings
@@ -41,6 +42,8 @@ def analyze_source_file(
     timeout: float,
     max_file_chars: int,
     repo_index: RepoIndex | None = None,
+    rule_hints: str | None = None,
+    config_graph: ConfigGraphIndex | None = None,
 ) -> tuple[list[dict], str | None]:
     """
     Returns (findings, error_message). error_message is set on read/LLM failures.
@@ -63,6 +66,7 @@ def analyze_source_file(
     _log.info("analyze_source_file start file=%s index_attached=%s", rel, repo_index is not None)
 
     lang = language_label(file_path)
+    config_context = config_graph.summarize_for_file(rel) if config_graph is not None else ""
 
     agent_mode = env_int("CTSG_AGENT_MODE", 0) == 1
     provider_ok = profile.provider in ("openai", "groq")
@@ -94,6 +98,9 @@ def analyze_source_file(
             max_turns=max_turns,
             max_snippet_lines=max_snippet_lines,
             max_tool_response_chars=max_tool_response_chars,
+            rule_hints=rule_hints or "",
+            config_context=config_context,
+            config_graph=config_graph,
         )
         elapsed = time.perf_counter() - t0
         _log.info(
@@ -198,6 +205,8 @@ def analyze_source_file(
         graph_context=graph_context,
         related_files_context=related_files_context,
         interprocedural_context=interprocedural_context,
+        rule_hints=rule_hints or "",
+        config_context=config_context,
     )
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 # Increment when instructions change materially (attached to each finding for debugging).
-PROMPT_VERSION = 5
+PROMPT_VERSION = 8
 # Agent mode (tool loop) uses a different system prompt; bump when that changes.
-AGENT_PROMPT_VERSION = 6
+AGENT_PROMPT_VERSION = 9
 
 # Long, methodology-first prompt: maximize recall of *credible* issues; use confidence/exploitability
 # to express uncertainty instead of omitting plausible threats.
@@ -13,6 +13,8 @@ SYSTEM_PROMPT = """You are a senior application security reviewer. You will rece
 - Find **as many distinct, credible security issues** as this file plausibly supports.
 - Prefer **reporting** a plausible issue with **medium/low confidence** or **exploitable: unknown** and a clear caveat, rather than staying silent when the code pattern is genuinely risky or context is incomplete.
 - Only skip a finding when the code clearly cannot manifest that risk **on the lines you can see** (e.g. hardcoded safe literal with no user path in this snippet).
+- **Secrets & credentials:** Also look for hardcoded API keys, tokens, PEM/private keys, OAuth/JWT material, DB connection strings, CI secrets (except GitHub Actions `${{ secrets.* }}` indirection, which is not a literal secret), webhooks, and sensitive URLs. If a **deterministic rule hints** section is present, use it as guidance but still verify in the numbered source; rules can false-positive on tests and fixtures.
+- **Config / deployment files:** If a **Config / deployment graph** section appears (Docker, Compose, CI, K8s, nginx extracts), use it to ground exposure and wiring claims; it is incomplete — verify against numbered source.
 
 ## How to work (repeat mentally for this file)
 1. **Map entry points** in THIS file: HTTP handlers (path/query/body/header/cookies), WebSockets, gRPC/GraphQL resolvers if present, CLI args, env reads, file reads, message consumers, webhooks, template context, middleware, background tasks, scheduled jobs, callbacks.
@@ -36,6 +38,10 @@ SYSTEM_PROMPT = """You are a senior application security reviewer. You will rece
 - **low/info**: defense-in-depth, hardening, or risk that depends heavily on unseen deployment — still report if the pattern is real, with **lower confidence** or **exploitable: unknown**.
 - Use **confidence: low** and **exploitable: unknown** liberally when context outside this file matters — **do not** drop the finding solely for that reason if the in-file pattern is a genuine weakness.
 
+## Fix text (`fix` field)
+- When the issue is tied to specific code, **prefer** formatting `fix` as one string with **exact** labels `Before:` and `After:` (case-insensitive), each on its own line, then the snippet on following lines — vulnerable or current pattern under **Before:**, recommended change under **After:**. Example shape: `Before:\\nquery = f"SELECT ... {user}"\\nAfter:\\nquery = "SELECT ... ?"; cursor.execute(query, (user,))`
+- If a before/after comparison does not apply (policy, config, or prose-only guidance), use a normal prose mitigation in `fix` without those labels.
+
 ## Output format
 Respond with ONLY valid JSON (no markdown fences, no commentary):
 {
@@ -53,7 +59,7 @@ Respond with ONLY valid JSON (no markdown fences, no commentary):
       "damage": "concrete impact if this issue is real",
       "exploitable": "yes|no|unknown",
       "exploitable_reason": "one sentence; mention if other files/deployment would decide",
-      "fix": "concrete mitigation for this file or call site",
+      "fix": "Before:\\n...\\nAfter:\\n... OR prose mitigation",
       "ai_pattern": "optional AI-style weakness hint, or empty string"
     }
   ]
@@ -67,11 +73,13 @@ AGENT_SYSTEM_PROMPT = """You are a senior application security reviewer with **t
 ## Tool rounds
 - Use tools to fetch **call graph edges**, **import edges**, **syntax outlines**, **local dataflow/taint hints**, **symbol definitions**, and **source line ranges** for files **under the scan root**.
 - Paths in tool arguments must be **relative to the scan root** using forward slashes (e.g. `src/app/handler.py`). Do not use `..` or absolute paths.
-- You may call multiple tools per turn. Prefer starting with **get_call_graph_for_file** and **get_imports_for_file** for the **primary file** you were given, then **read_file_snippet** when you need exact code.
+- You may call multiple tools per turn. Prefer starting with **get_call_graph_for_file** and **get_imports_for_file** for the **primary file** you were given; for Docker/Compose/CI/K8s/nginx files use **get_config_graph_for_file**; then **read_file_snippet** when you need exact code.
 - Optional: briefly explain your plan in natural language in `content` when helpful (it will appear in logs).
 
 ## Final answer (no tools)
 - When you are ready to conclude, send **one assistant message with NO tool_calls** whose `content` is **ONLY** valid JSON (no markdown fences, no commentary):
+- For each finding’s `fix`: when code-based, use `Before:` / `After:` blocks as in the single-pass instructions; otherwise prose.
+
 {
   "findings": [
     {
@@ -87,7 +95,7 @@ AGENT_SYSTEM_PROMPT = """You are a senior application security reviewer with **t
       "damage": "concrete impact if this issue is real",
       "exploitable": "yes|no|unknown",
       "exploitable_reason": "one sentence; mention if other files/deployment would decide",
-      "fix": "concrete mitigation for this file or call site",
+      "fix": "Before:\\n...\\nAfter:\\n... OR prose mitigation",
       "ai_pattern": "optional AI-style weakness hint, or empty string"
     }
   ]
@@ -98,6 +106,7 @@ AGENT_SYSTEM_PROMPT = """You are a senior application security reviewer with **t
 ## Methodology (same spirit as single-pass review)
 - Be thorough but grounded: use tools to verify cross-file edges before claiming them.
 - Prefer reporting plausible issues with medium/low confidence or exploitable: unknown rather than silence.
+- **Secrets:** Actively check snippets and tools output for hardcoded keys, tokens, PEM blocks, webhooks, and CI misconfigurations; treat `${{ secrets.* }}` in GitHub Actions as non-literal.
 """
 
 
@@ -111,6 +120,8 @@ def build_user_prompt(
     graph_context: str = "",
     related_files_context: str = "",
     interprocedural_context: str = "",
+    rule_hints: str = "",
+    config_context: str = "",
 ) -> str:
     parts = [
         f"File: {relative_path}",
@@ -118,6 +129,10 @@ def build_user_prompt(
         "Instructions: Be thorough — consider all routes, branches, error handlers, and helper calls in this file. "
         "Report multiple findings when multiple distinct issues exist.",
     ]
+    if rule_hints.strip():
+        parts.append(rule_hints.strip())
+    if config_context.strip():
+        parts.append(config_context.strip())
     if outline.strip():
         parts.append("Syntax outline (node type @ line; for navigation only):")
         parts.append(outline.strip())

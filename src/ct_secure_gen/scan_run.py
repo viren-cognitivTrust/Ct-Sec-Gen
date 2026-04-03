@@ -6,13 +6,22 @@ from pathlib import Path
 from typing import Any
 
 from ct_secure_gen import __version__
-from ct_secure_gen.discovery import discover_source_files
+from ct_secure_gen.discovery import discover_all_scan_files
 from ct_secure_gen.env_bootstrap import env_float, env_int, env_str, load_env_files
-from ct_secure_gen.graph.persist import persist_graph_artifacts
+from ct_secure_gen.graph.config_graph import ConfigGraphIndex, build_config_graph
+from ct_secure_gen.graph.persist import persist_config_graph, persist_graph_artifacts
 from ct_secure_gen.graph.repo_index import build_repo_index
 from ct_secure_gen.llm.analyze import analyze_source_file
 from ct_secure_gen.llm.profiles import load_active_profile
 from ct_secure_gen.logging_config import get_logger, setup_logging
+from ct_secure_gen.rules.builtin import run_builtin_rules_on_files
+from ct_secure_gen.rules.gitleaks import run_gitleaks_detect
+from ct_secure_gen.rules.merge import (
+    build_rule_hints_for_file,
+    dedupe_rule_findings,
+    merge_rule_and_llm_findings,
+)
+from ct_secure_gen.validation.attack_path import validate_findings_attack_paths
 
 _log = get_logger("scan")
 
@@ -38,13 +47,15 @@ def run_scan(root: Path) -> ScanResult:
     load_env_files(root)
     setup_logging()
 
-    files = discover_source_files(root)
+    files = discover_all_scan_files(root)
     warnings: list[str] = []
     findings: list[dict[str, Any]] = []
     graph_artifacts: dict[str, str] = {}
+    repo_index = None
+    config_index: ConfigGraphIndex | None = None
 
     _log.info("Resolved scan root: %s", root)
-    _log.info("Discovered %s source file(s)", len(files))
+    _log.info("Discovered %s scan file(s) (code + Docker/CI)", len(files))
 
     # --- Phase A: repo-wide index (always, for inspectable graphs + prompt context) ---
     graph_dir_name = env_str("CTSG_GRAPH_DIR", ".ctsg")
@@ -67,13 +78,47 @@ def run_scan(root: Path) -> ScanResult:
         warnings.append(f"Graph index failed (scan continues without graph context): {exc}")
         repo_index = None
 
+    # --- Config graph (Docker / Compose / CI / K8s / nginx) ---
+    if env_int("CTSG_CONFIG_GRAPH_ENABLED", 1) == 1 and files:
+        try:
+            max_cfg = max(10_000, env_int("CTSG_CONFIG_GRAPH_MAX_FILE_BYTES", 2_000_000))
+            config_index = build_config_graph(root, files, max_bytes=max_cfg)
+            graph_artifacts.update(persist_config_graph(graph_out, config_index))
+        except Exception as exc:
+            _log.warning("config graph failed: %s", exc)
+            warnings.append(f"Config graph failed: {exc}")
+            config_index = None
+
+    # --- Rule-based detection (additive; does not replace LLM) ---
+    rule_findings: list[dict[str, Any]] = []
+    hints_by_rel: dict[str, str] = {}
+    rules_enabled = env_int("CTSG_RULES_ENABLED", 1) == 1
+    if rules_enabled and files:
+        max_rule_bytes = max(10_000, env_int("CTSG_RULES_MAX_FILE_BYTES", 2_000_000))
+        rule_findings = run_builtin_rules_on_files(root, files, max_bytes=max_rule_bytes)
+        if env_int("CTSG_GITLEAKS_ENABLE", 1) == 1:
+            gl, gl_err = run_gitleaks_detect(root)
+            if gl_err:
+                warnings.append(f"Rules: {gl_err}")
+            rule_findings.extend(gl)
+        rule_findings = dedupe_rule_findings(rule_findings)
+        _log.info("Rules phase: builtin+gitleaks merged findings=%s", len(rule_findings))
+        for fp in files:
+            try:
+                rel = str(fp.resolve().relative_to(root)).replace("\\", "/")
+            except ValueError:
+                rel = str(fp)
+            hints_by_rel[rel] = build_rule_hints_for_file(rel, rule_findings)
+
     profile = load_active_profile()
+    llm_findings: list[dict[str, Any]] = []
     if profile is None:
         _log.warning("No LLM profile active; skipping model calls (set CTSG_LLM_* in .env)")
         warnings.append(
             "LLM: no active profile. Set CTSG_LLM_ACTIVE and CTSG_LLM_<n>_API_KEY / "
             "CTSG_LLM_<n>_MODEL (and PROVIDER) in .env — see .env.example."
         )
+        findings = list(rule_findings)
     else:
         _log.info(
             "Phase B: per-file LLM analysis with graph context (if index ok): profile=%s provider=%s model=%s",
@@ -108,6 +153,11 @@ def run_scan(root: Path) -> ScanResult:
         total = len(to_scan)
         for i, fp in enumerate(to_scan, start=1):
             _log.info("LLM request [%s/%s]: %s", i, total, fp)
+            try:
+                rel = str(fp.resolve().relative_to(root)).replace("\\", "/")
+            except ValueError:
+                rel = str(fp)
+            rh = hints_by_rel.get(rel, "")
             batch, err = analyze_source_file(
                 profile=profile,
                 file_path=fp,
@@ -115,6 +165,8 @@ def run_scan(root: Path) -> ScanResult:
                 timeout=timeout,
                 max_file_chars=max_chars,
                 repo_index=repo_index,
+                rule_hints=rh if rh.strip() else None,
+                config_graph=config_index,
             )
             if err:
                 _log.warning("%s", err)
@@ -127,7 +179,12 @@ def run_scan(root: Path) -> ScanResult:
                     len(batch),
                     fp.name,
                 )
-            findings.extend(batch)
+            llm_findings.extend(batch)
+
+        findings = merge_rule_and_llm_findings(rule_findings, llm_findings)
+
+    line_counts = repo_index.file_line_counts if repo_index is not None else {}
+    validate_findings_attack_paths(findings, root, line_counts)
 
     return ScanResult(
         version=__version__,
@@ -170,6 +227,9 @@ def format_scan_text(result: ScanResult) -> str:
                 "severity",
                 "confidence",
                 "source_file",
+                "detector_source",
+                "rule_id",
+                "analysis_mode",
                 "prompt_version",
                 "dataflow",
                 "entry_point",

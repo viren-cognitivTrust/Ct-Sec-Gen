@@ -11,6 +11,8 @@ def test_run_scan_populates_findings_with_mock_llm(monkeypatch, tmp_path: Path) 
     monkeypatch.setenv("CTSG_LLM_1_API_KEY", "sk-test")
     monkeypatch.setenv("CTSG_LLM_1_MODEL", "dummy")
     monkeypatch.setenv("CTSG_LLM_MAX_FILES", "50")
+    monkeypatch.setenv("CTSG_RULES_ENABLED", "0")
+    monkeypatch.setenv("CTSG_AGENT_MODE", "0")
 
     (tmp_path / "x.py").write_text("def foo():\n    return 1\n", encoding="utf-8")
 
@@ -29,4 +31,4 @@ def test_run_scan_populates_findings_with_mock_llm(monkeypatch, tmp_path: Path) 
     assert r.findings[0]["title"] == "Test issue"
     assert r.findings[0]["source_file"] == "x.py"
     assert r.findings[0]["llm_provider"] == "openai"
-    assert r.findings[0]["prompt_version"] == 5
+    assert r.findings[0]["prompt_version"] == 8

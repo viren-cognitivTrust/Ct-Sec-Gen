@@ -25,9 +25,18 @@ def test_scan_writes_json_to_output_file(tmp_path: Path, capsys: pytest.CaptureF
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["tool"] == "ct-secure-gen"
     assert "findings" in data
+    default_dir = proj / "CognitivTrust-Scan-Results"
+    assert default_dir.is_dir()
+    pdfs = list(default_dir.glob("scan_*.pdf"))
+    jsons = list(default_dir.glob("scan_*.json"))
+    assert len(pdfs) == 1
+    assert len(jsons) == 1
+    assert jsons[0].read_text(encoding="utf-8") == out.read_text(encoding="utf-8")
     captured = capsys.readouterr()
-    assert "ct-secure-gen" in captured.out
-    assert captured.out.strip().startswith("ct-secure-gen")
+    assert "CognitivTrust scan complete" in captured.out
+    assert "PDF:" in captured.out
+    assert str(pdfs[0]) in captured.out or pdfs[0].name in captured.out
+    assert "Findings:" in captured.out
 
 
 def test_scan_json_and_output_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -39,3 +48,6 @@ def test_scan_json_and_output_file(tmp_path: Path, capsys: pytest.CaptureFixture
     file_data = json.loads(out.read_text(encoding="utf-8"))
     stdout_data = json.loads(capsys.readouterr().out)
     assert file_data == stdout_data
+    default_dir = proj / "CognitivTrust-Scan-Results"
+    assert len(list(default_dir.glob("scan_*.json"))) == 1
+    assert len(list(default_dir.glob("scan_*.pdf"))) == 1

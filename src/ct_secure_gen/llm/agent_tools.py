@@ -10,6 +10,7 @@ from ct_secure_gen.dataflow import (
     analyze_python_local_flow,
     format_dataflow_for_llm,
 )
+from ct_secure_gen.graph.config_graph import ConfigGraphIndex
 from ct_secure_gen.graph.repo_index import RepoIndex
 from ct_secure_gen.logging_config import get_logger
 from ct_secure_gen.parse.outline import build_outline, language_label
@@ -80,6 +81,20 @@ SECURITY_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "get_config_graph_for_file",
+            "description": "Deterministic edges from Docker/Compose/CI/K8s/nginx extract for one file (listen, proxy_pass, images, secret refs, etc.).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "relative_path": {"type": "string"},
+                },
+                "required": ["relative_path"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_dataflow_hints_for_file",
             "description": "Intraprocedural taint/sink hints (Python ast or JS/TS tree-sitter), not a full DFG.",
             "parameters": {
@@ -116,6 +131,7 @@ class ToolContext:
     repo_index: RepoIndex | None
     max_snippet_lines: int
     max_tool_response_chars: int
+    config_graph: ConfigGraphIndex | None = None
 
 
 def _normalize_rel(rel: str) -> str:
@@ -173,6 +189,23 @@ def execute_security_tool(
             rp = _normalize_rel(rel)
             syms = [s.to_json_dict() for s in idx.symbols if s.file == rp]
             return trunc(json.dumps({"relative_path": rp, "symbols": syms}, indent=2))
+
+        if name == "get_config_graph_for_file":
+            rel = str(arguments.get("relative_path", ""))
+            rp = _normalize_rel(rel)
+            cg = ctx.config_graph
+            if not cg:
+                return json.dumps({"error": "no_config_graph", "relative_path": rp})
+            summary = cg.summarize_for_file(rp)
+            return trunc(
+                json.dumps(
+                    {
+                        "relative_path": rp,
+                        "summary_markdown": summary or "(no deterministic config edges for this file)",
+                    },
+                    indent=2,
+                )
+            )
 
         if name in ("get_outline_for_file", "get_dataflow_hints_for_file", "read_file_snippet"):
             rel = str(arguments.get("relative_path", ""))

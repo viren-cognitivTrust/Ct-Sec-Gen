@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ct_secure_gen.graph.config_graph import ConfigGraphIndex
 from ct_secure_gen.graph.repo_index import RepoIndex
 from ct_secure_gen.llm.agent_tools import SECURITY_TOOL_DEFINITIONS, ToolContext, execute_security_tool
 from ct_secure_gen.llm.chat_types import LLMChatTurn, ToolCallRequest
@@ -44,6 +45,9 @@ def run_security_agent(
     max_turns: int,
     max_snippet_lines: int,
     max_tool_response_chars: int,
+    rule_hints: str = "",
+    config_context: str = "",
+    config_graph: ConfigGraphIndex | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """
     Multi-turn tool loop; returns (final_assistant_text, stats).
@@ -57,6 +61,7 @@ def run_security_agent(
         repo_index=repo_index,
         max_snippet_lines=max_snippet_lines,
         max_tool_response_chars=max_tool_response_chars,
+        config_graph=config_graph,
     )
 
     seed = (
@@ -68,6 +73,10 @@ def run_security_agent(
         "When finished, respond with a single message with NO tool calls containing ONLY valid JSON: "
         '{"findings": [...]} or {"findings": []}.'
     )
+    if rule_hints.strip():
+        seed = seed + "\n\n" + rule_hints.strip()
+    if config_context.strip():
+        seed = seed + "\n\n" + config_context.strip()
 
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": AGENT_SYSTEM_PROMPT},
